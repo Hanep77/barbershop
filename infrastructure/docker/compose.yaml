@@ -203,7 +203,7 @@ services:
       context: .
       dockerfile: services/identity-service/Dockerfile
       target: app
-    command: ["sh", "-c", "while true; do php artisan events:relay --limit=200; php artisan events:consume identity --once; sleep 5; done"]
+    command: ["sh", "-c", "while true; do php artisan events:relay --limit=200; php artisan events:consume identity --once --consumer=$$(hostname); sleep 5; done"]
     healthcheck:
       disable: true
     environment:
@@ -383,7 +383,7 @@ services:
       context: .
       dockerfile: services/booking-service/Dockerfile
       target: app
-    command: ["sh", "-c", "while true; do php artisan events:relay --limit=200; php artisan events:consume booking --once; php artisan bookings:auto-revalidate; sleep 10; done"]
+    command: ["sh", "-c", "while true; do php artisan events:relay --limit=200; php artisan events:consume booking --once --consumer=$$(hostname); php artisan bookings:auto-revalidate; sleep 10; done"]
     healthcheck:
       disable: true
     environment:
