@@ -13,6 +13,7 @@ x-app-env: &app-env
   LOG_CHANNEL: stderr
   LOG_LEVEL: info
   CACHE_STORE: redis
+  SESSION_CONNECTION: ${SESSION_CONNECTION:-default}
   QUEUE_CONNECTION: redis
   REDIS_CLIENT: phpredis
   REDIS_HOST: redis
@@ -248,11 +249,21 @@ services:
       DB_USERNAME: catalog_user
       DB_PASSWORD_FILE: /run/secrets/db_password_catalog
       FILESYSTEM_DISK: local
+      IMAGE_DISK: ${IMAGE_DISK:-public}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_BUCKET: ${AWS_BUCKET:-barberbrody-images}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+      AWS_URL: ${AWS_URL:-}
+      AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
+      AWS_ACCESS_KEY_ID_FILE: /run/secrets/s3_access_key
+      AWS_SECRET_ACCESS_KEY_FILE: /run/secrets/s3_secret_key
     secrets:
       - app_key_catalog
       - db_password_catalog
       - internal_token
       - jwt_public
+      - s3_access_key
+      - s3_secret_key
     volumes:
       - catalog_storage:/var/www/html/storage/app/public
     depends_on:
@@ -299,11 +310,22 @@ services:
       DB_DATABASE: catalog_db
       DB_USERNAME: catalog_user
       DB_PASSWORD_FILE: /run/secrets/db_password_catalog
+      FILESYSTEM_DISK: local
+      IMAGE_DISK: ${IMAGE_DISK:-public}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_BUCKET: ${AWS_BUCKET:-barberbrody-images}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+      AWS_URL: ${AWS_URL:-}
+      AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
+      AWS_ACCESS_KEY_ID_FILE: /run/secrets/s3_access_key
+      AWS_SECRET_ACCESS_KEY_FILE: /run/secrets/s3_secret_key
     secrets:
       - app_key_catalog
       - db_password_catalog
       - internal_token
       - jwt_public
+      - s3_access_key
+      - s3_secret_key
     volumes:
       - catalog_storage:/var/www/html/storage/app/public
     depends_on:
@@ -475,7 +497,6 @@ networks:
     driver: bridge
   internal:
     driver: bridge
-    internal: true
 
 secrets:
   app_key_identity:
@@ -508,3 +529,7 @@ secrets:
     file: ./infrastructure/secrets/google_client_secret.txt
   pusher_app_secret:
     file: ./infrastructure/secrets/pusher_app_secret.txt
+  s3_access_key:
+    file: ./infrastructure/secrets/s3_access_key.txt
+  s3_secret_key:
+    file: ./infrastructure/secrets/s3_secret_key.txt

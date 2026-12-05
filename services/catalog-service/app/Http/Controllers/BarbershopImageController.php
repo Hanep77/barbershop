@@ -48,21 +48,22 @@ class BarbershopImageController extends Controller
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
+        $disk = config('filesystems.image_disk', 'public');
         $file = $validated['image'];
         $filename = Str::uuid7()->toString().'.'.$file->getClientOriginalExtension();
-        $path = $file->storeAs("barbershops/{$barbershop->id}/gallery", $filename, 'public');
+        $path = $file->storeAs("barbershops/{$barbershop->id}/gallery", $filename, $disk);
 
         try {
-            $image = DB::transaction(function () use ($barbershop, $path) {
+            $image = DB::transaction(function () use ($barbershop, $path, $disk) {
                 $hasPrimary = $barbershop->images()->where('is_primary', true)->exists();
 
                 return $barbershop->images()->create([
-                    'image_url' => Storage::disk('public')->url($path),
+                    'image_url' => Storage::disk($disk)->url($path),
                     'is_primary' => ! $hasPrimary,
                 ]);
             });
         } catch (Throwable $e) {
-            Storage::disk('public')->delete($path);
+            Storage::disk($disk)->delete($path);
 
             throw $e;
         }
@@ -100,7 +101,8 @@ class BarbershopImageController extends Controller
             return response()->json(['message' => 'Image not found'], 404);
         }
 
-        $storagePath = $this->storagePath($image->image_url);
+        $disk = $this->diskForUrl($image->image_url, config('filesystems.image_disk', 'public'));
+        $storagePath = $this->storagePath($image->image_url, $disk);
 
         DB::transaction(function () use ($barbershop, $image) {
             $wasPrimary = $image->is_primary;
@@ -113,13 +115,28 @@ class BarbershopImageController extends Controller
         });
 
         if ($storagePath !== null) {
-            Storage::disk('public')->delete($storagePath);
+            Storage::disk($disk)->delete($storagePath);
         }
 
         return response()->json(['message' => 'Image deleted successfully']);
     }
 
-    private function storagePath(string $url): ?string
+    private function diskForUrl(string $url, string $default): string
+    {
+        $s3Url = rtrim((string) config('filesystems.disks.s3.url'), '/');
+
+        if ($s3Url !== '' && str_starts_with($url, $s3Url.'/')) {
+            return 's3';
+        }
+
+        if (str_contains($url, '/storage/')) {
+            return 'public';
+        }
+
+        return $default;
+    }
+
+    private function storagePath(string $url, string $disk): ?string
     {
         $path = parse_url($url, PHP_URL_PATH);
 
@@ -128,6 +145,12 @@ class BarbershopImageController extends Controller
         }
 
         $path = ltrim($path, '/');
+
+        $bucket = config("filesystems.disks.{$disk}.bucket");
+
+        if (is_string($bucket) && $bucket !== '' && str_starts_with($path, $bucket.'/')) {
+            $path = substr($path, strlen($bucket) + 1);
+        }
 
         if (str_contains($path, 'storage/')) {
             $path = Str::after($path, 'storage/');

@@ -250,3 +250,64 @@ reverted. Take a PostgreSQL dump before every deploy that adds migrations.
 - `infrastructure/k6/booking-flow.js` provides a k6 scenario.
 - Prometheus/Grafana/cAdvisor/Node Exporter are out of scope for this
   iteration; the compose file is ready for them under `infrastructure/monitoring/`.
+
+## 11. Object storage for catalog images (optional)
+
+Catalog image uploads use the disk selected by `IMAGE_DISK`. The default is
+`public` (local volume + Catalog Nginx). Set `IMAGE_DISK=s3` to use any
+S3-compatible store such as MinIO. The image already contains
+`league/flysystem-aws-s3-v3`.
+
+Environment (`.env.production`):
+
+```dotenv
+IMAGE_DISK=s3
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=barberbrody-images
+# Internal endpoint used by the API container (LAN, no TLS, no hairpin NAT).
+AWS_ENDPOINT=http://192.168.43.160:9000
+# Public URL written to the database; include the bucket for path-style URLs.
+AWS_URL=https://storage.barberbrody.biz.id/barberbrody-images
+AWS_USE_PATH_STYLE_ENDPOINT=true
+```
+
+Credentials are Docker secrets, not environment values:
+
+```bash
+printf '%s' '<access-key>' > infrastructure/secrets/s3_access_key.txt
+printf '%s' '<secret-key>' > infrastructure/secrets/s3_secret_key.txt
+chmod 644 infrastructure/secrets/s3_*.txt
+```
+
+`compose.yaml` maps them through `AWS_ACCESS_KEY_ID_FILE` and
+`AWS_SECRET_ACCESS_KEY_FILE`; the entrypoint resolves `*_FILE` variables on
+start.
+
+Bucket requirements:
+
+- Bucket `barberbrody-images` exists.
+- A service user (for example `catalog`) with read/write access to that bucket.
+- Anonymous read on the `barbershops/` prefix so `<img>` tags work without
+  expiring presigned URLs.
+
+Rollout:
+
+1. Deploy with `IMAGE_DISK=public` first (safe, no behaviour change).
+2. Create the bucket, user and public-read policy.
+3. Set `IMAGE_DISK=s3` and rebuild Catalog:
+   ```bash
+   docker compose --project-directory . \
+     -f infrastructure/docker/compose.yaml \
+     -f infrastructure/docker/compose.production.yaml \
+     --env-file .env.production build catalog-app catalog-worker
+   bash infrastructure/scripts/deploy.sh --skip-build
+   ```
+4. Upload an image from the admin UI, open the returned `image_url`, delete it
+   and confirm the object disappears from the bucket.
+
+Old local uploads keep working after the switch because `image_url` is stored
+per row; deletion picks the disk from the URL (`/storage/` uses the local
+`public` disk, the configured `AWS_URL` prefix uses `s3`). To migrate existing
+files, copy `storage/app/public/barbershops` into the bucket and rewrite the
+`barberbrody_images.image_url` rows.
+
