@@ -13,7 +13,6 @@ x-app-env: &app-env
   LOG_CHANNEL: stderr
   LOG_LEVEL: info
   CACHE_STORE: redis
-  SESSION_CONNECTION: ${SESSION_CONNECTION:-default}
   QUEUE_CONNECTION: redis
   REDIS_CLIENT: phpredis
   REDIS_HOST: redis
@@ -155,6 +154,7 @@ services:
       DB_PASSWORD_FILE: /run/secrets/db_password_identity
       JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private
       SESSION_DRIVER: redis
+      SESSION_CONNECTION: default
       SESSION_DOMAIN: null
       FRONTEND_URL: ${PUBLIC_URL:-http://localhost}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
