@@ -1,11 +1,18 @@
 # Production overlay for Proxmox/Debian application host.
 #
-#   docker compose -f infrastructure/docker/compose.yaml \
-#                  -f infrastructure/docker/compose.production.yaml --env-file .env.production up -d
+#   docker compose --project-directory . \
+#                  -f infrastructure/docker/compose.yaml \
+#                  -f infrastructure/docker/compose.production.yaml \
+#                  --env-file .env.production up -d
+#
+# --project-directory . is required: build contexts, bind mounts and secret
+# paths are relative to the repository root, not to infrastructure/docker/.
 #
 # Requires: PUBLIC_URL, ACME_EMAIL, DB_HOST, PUSHER_*, GOOGLE_*, secrets present.
-# Also set TRAEFIK_ENTRYPOINTS=websecure in .env so every router listens on the
-# TLS entrypoint (the static config redirects :80 to :443).
+# Also set TRAEFIK_ENTRYPOINTS=websecure in .env.production so every router
+# listens on the TLS entrypoint (the static config redirects :80 to :443).
+#
+# Prefer infrastructure/scripts/deploy.sh, which wraps these options.
 
 services:
   traefik:

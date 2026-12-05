@@ -80,12 +80,15 @@ jobs:
           bash infrastructure/scripts/generate-dev-secrets.sh
 
       - name: Validate base compose
-        run: docker compose -f infrastructure/docker/compose.yaml config > /dev/null
+        run: docker compose --project-directory . -f infrastructure/docker/compose.yaml config > /dev/null
 
       - name: Validate production compose
         env:
           ACME_EMAIL: ci@example.com
           TRAEFIK_ENTRYPOINTS: websecure
         run: |
-          docker compose -f infrastructure/docker/compose.yaml \
-            -f infrastructure/docker/compose.production.yaml config > /dev/null
+          docker compose --project-directory . -f infrastructure/docker/compose.yaml \
+            -f infrastructure/docker/compose.production.yaml --env-file .env config > /dev/null
+
+      - name: Shell syntax
+        run: for f in infrastructure/scripts/*.sh; do bash -n "$f"; done

@@ -33,6 +33,7 @@
 /infrastructure/secrets/*
 /infrastructure/keys/dev/*
 /infrastructure/keys/test/*
+/.deploy-version
 /frontend/dist
 /frontend/.env
 Homestead.json

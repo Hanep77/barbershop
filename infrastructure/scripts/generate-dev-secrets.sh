@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Generates local development secrets. Never commit the output.
+#
+# Do not re-run this on an existing deployment: it rotates every APP_KEY, the
+# database passwords and the JWT key pair, which invalidates running sessions
+# and breaks the credentials already provisioned in PostgreSQL.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -28,6 +32,10 @@ chmod 644 "$SECRETS/jwt-private.pem"
 for name in xendit_api_key xendit_webhook_token google_client_secret pusher_app_secret; do
   [ -f "$SECRETS/${name}.txt" ] || : > "$SECRETS/${name}.txt"
 done
+
+# The www-data user inside the containers must be able to read every mounted
+# secret regardless of the generating user's umask.
+chmod 644 "$SECRETS"/*.txt "$SECRETS"/jwt-public.pem
 
 echo "Secrets written to $SECRETS"
 echo "Replace Xendit/Google/Pusher placeholders before enabling those integrations."

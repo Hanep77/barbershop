@@ -155,14 +155,22 @@ Quick start (application host):
 
 ```bash
 bash infrastructure/scripts/generate-dev-secrets.sh   # replace Xendit/Google/Pusher values
-cp infrastructure/docker/.env.example .env             # set DB_HOST / PUBLIC_URL
-docker compose -f infrastructure/docker/compose.yaml config
-docker compose -f infrastructure/docker/compose.yaml up -d --build
+cp infrastructure/docker/.env.production.example .env.production  # set PUBLIC_URL / DB_HOST / ACME_EMAIL
+bash infrastructure/scripts/deploy.sh                 # validate, build, start, migrate, smoke test
 ```
 
-For local development (PostgreSQL and Traefik on port 8080 included), add
-`-f infrastructure/docker/compose.local.yaml` and set
-`PUBLIC_URL=http://localhost:8080` in `.env`.
+For local development (PostgreSQL and Traefik on port 8080 included), use the
+local overlay instead and set `PUBLIC_URL=http://localhost:8080` in `.env`:
+
+```bash
+docker compose --project-directory . \
+  -f infrastructure/docker/compose.yaml \
+  -f infrastructure/docker/compose.local.yaml up -d --build
+```
+
+Always pass `--project-directory .`; the Compose files live in
+`infrastructure/docker/` and their build contexts and secret paths are relative
+to the repository root.
 
 ### Demo data (seeders)
 

@@ -85,7 +85,7 @@ flowchart TB
 
 ## Runtime
 
-- PHP 8.2 FPM (`app` target) + Nginx (`web` target) per service.
+- PHP 8.4 FPM (`app` target) + Nginx (`web` target) per service.
 - One Dockerfile per service with two targets; Nginx talks to PHP-FPM over the
   internal network.
 - Queue/scheduler containers run `php artisan schedule:work` per producing
