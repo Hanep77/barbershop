@@ -29,7 +29,7 @@ openssl rsa -in "$SECRETS/jwt-private.pem" -pubout -out "$SECRETS/jwt-public.pem
 # (login fails with "Permission denied" on /run/secrets/jwt_private).
 chmod 644 "$SECRETS/jwt-private.pem"
 
-for name in xendit_api_key xendit_webhook_token google_client_secret pusher_app_secret; do
+for name in xendit_api_key xendit_webhook_token google_client_secret pusher_app_secret s3_access_key s3_secret_key; do
   [ -f "$SECRETS/${name}.txt" ] || : > "$SECRETS/${name}.txt"
 done
 

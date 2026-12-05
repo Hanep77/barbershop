@@ -109,12 +109,19 @@ preflight() {
         xendit_api_key.txt \
         xendit_webhook_token.txt \
         google_client_secret.txt \
-        pusher_app_secret.txt; do
+        pusher_app_secret.txt \
+        s3_access_key.txt \
+        s3_secret_key.txt; do
         require_secret_file "$external"
         if [ ! -s "$SECRETS_DIR/$external" ]; then
             warn "$external is empty; that integration stays disabled"
         fi
     done
+
+    if [ "$(env_value IMAGE_DISK)" = "s3" ]; then
+        [ -s "$SECRETS_DIR/s3_access_key.txt" ] || die "IMAGE_DISK=s3 but s3_access_key.txt is empty"
+        [ -s "$SECRETS_DIR/s3_secret_key.txt" ] || die "IMAGE_DISK=s3 but s3_secret_key.txt is empty"
+    fi
 
     # File secrets are bind-mounted with host permissions and read by the
     # non-root www-data user, so 0600 makes the JWT key unreadable.

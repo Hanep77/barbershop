@@ -35,7 +35,7 @@ openssl rsa -in (Join-Path $secrets "jwt-private.pem") -pubout -out (Join-Path $
 # Placeholders: replace with real credentials before exercising Xendit,
 # Google OAuth or Pusher. Empty Xendit webhook token intentionally makes the
 # payment webhook return 503 instead of accepting unauthenticated callbacks.
-foreach ($name in @("xendit_api_key","xendit_webhook_token","google_client_secret","pusher_app_secret")) {
+foreach ($name in @("xendit_api_key","xendit_webhook_token","google_client_secret","pusher_app_secret","s3_access_key","s3_secret_key")) {
     $path = Join-Path $secrets "$name.txt"
     if (-not (Test-Path $path)) { Set-Content -NoNewline -Path $path -Value "" }
 }
